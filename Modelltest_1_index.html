@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DTZ Training mit Hayford</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        hayfordBlue: '#1e3a8a',
+                        hayfordLight: '#eff6ff',
+                        hayfordAccent: '#f59e0b',
+                        success: '#22c55e',
+                        error: '#ef4444'
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f3f4f6; }
+        .fade-in { animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .question-card { background: white; border-radius: 0.75rem; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1); margin-bottom: 2rem; border: 1px solid #e2e8f0; overflow: hidden; transition: transform 0.2s; }
+        .question-card:hover { transform: translateY(-2px); }
+        .question-header { background: #f8fafc; padding: 1.25rem; border-bottom: 1px solid #e2e8f0; display: flex; align-items: center; }
+        .question-number { background: #1e3a8a; color: white; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold; margin-right: 1rem; flex-shrink: 0; box-shadow: 0 2px 4px rgba(0,0,0,0.2); }
+        
+        .feedback-box { margin-top: 1rem; padding: 1rem; border-radius: 0.5rem; font-size: 0.95rem; line-height: 1.5; border-left-width: 4px; display: none; }
+        .feedback-correct { background-color: #f0fdf4; border-color: #22c55e; color: #166534; }
+        .feedback-wrong { background-color: #fef2f2; border-color: #ef4444; color: #991b1b; }
+
+        /* Reading Text Styles */
+        .reading-container { background: #fff; padding: 2rem; border-radius: 0.5rem; box-shadow: inset 0 2px 4px 0 rgba(0, 0, 0, 0.05); border: 1px solid #e2e8f0; font-family: 'Georgia', serif; line-height: 1.6; color: #334155; margin-bottom: 2rem; overflow-x: auto;}
+        .reading-h { font-weight: bold; color: #1e3a8a; margin-bottom: 0.5rem; display: block; border-bottom: 1px solid #e2e8f0; padding-bottom: 0.25rem; }
+
+        /* Image Placeholder for Speaking */
+        .exam-image { width: 100%; height: 300px; background-color: #e2e8f0; display: flex; align-items: center; justify-content: center; border-radius: 0.5rem; margin-bottom: 1rem; position: relative; overflow: hidden; }
+        .exam-image img { width: 100%; height: 100%; object-fit: cover; }
+        .exam-image-overlay { position: absolute; bottom: 0; left: 0; right: 0; background: rgba(0,0,0,0.6); color: white; padding: 0.5rem; text-align: center; font-size: 0.9rem; }
+
+        /* Audio Player Active State */
+        .audio-active { background-color: #dbeafe; border-color: #1e3a8a; color: #1e3a8a; }
+
+        ::-webkit-scrollbar { width: 8px; }
+        ::-webkit-scrollbar-track { background: #f1f1f1; }
+        ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    </style>
+</head>
+<body class="h-screen flex flex-col overflow-hidden">
+
+    <!-- Header -->
+    <header class="bg-hayfordBlue text-white shadow-lg z-50 shrink-0">
+        <div class="max-w-7xl mx-auto px-4 h-16 flex justify-between items-center">
+            <div class="flex items-center gap-3 cursor-pointer" onclick="app.navigate('home')">
+                <div class="w-10 h-10 bg-hayfordAccent rounded-lg flex items-center justify-center text-hayfordBlue font-bold text-xl shadow">H</div>
+                <div>
+                    <h1 class="font-bold text-lg leading-none tracking-wide">DTZ Training</h1>
+                    <div class="text-xs text-blue-200 mt-1">mit Hayford</div>
+                </div>
+            </div>
+            
+            <div class="flex items-center gap-4">
+                <div class="hidden md:flex bg-blue-900 rounded-lg p-1">
+                    <button onclick="app.navigate('hoeren')" id="nav-hoeren" class="px-4 py-1.5 rounded-md text-sm transition hover:bg-blue-800">Hören</button>
+                    <button onclick="app.navigate('lesen')" id="nav-lesen" class="px-4 py-1.5 rounded-md text-sm transition hover:bg-blue-800">Lesen</button>
+                    <button onclick="app.navigate('schreiben')" id="nav-schreiben" class="px-4 py-1.5 rounded-md text-sm transition hover:bg-blue-800">Schreiben</button>
+                    <button onclick="app.navigate('sprechen')" id="nav-sprechen" class="px-4 py-1.5 rounded-md text-sm transition hover:bg-blue-800">Sprechen</button>
+                </div>
+                <button class="md:hidden text-white" onclick="document.getElementById('mobile-menu').classList.toggle('hidden')"><i class="fas fa-bars text-xl"></i></button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Mobile Menu -->
+    <div id="mobile-menu" class="hidden md:hidden bg-blue-900 text-white absolute top-16 w-full z-40 border-t border-blue-800">
+        <a onclick="app.navigate('hoeren')" class="block px-6 py-4 border-b border-blue-800">Hören</a>
+        <a onclick="app.navigate('lesen')" class="block px-6 py-4 border-b border-blue-800">Lesen</a>
+        <a onclick="app.navigate('schreiben')" class="block px-6 py-4 border-b border-blue-800">Schreiben</a>
+        <a onclick="app.navigate('sprechen')" class="block px-6 py-4">Sprechen</a>
+    </div>
+
+    <!-- Content -->
+    <main id="content" class="flex-grow overflow-y-auto p-4 md:p-8 pb-32 scroll-smooth">
+        <!-- Injected via JS -->
+    </main>
+
+    <!-- Hidden Audio Player -->
+    <audio id="global-audio-player"></audio>
+
+    <!-- App Logic -->
+    <script>
+        const app = {
+            state: { section: 'home' },
+
+            init() {
+                this.navigate('home');
+            },
+
+            navigate(section) {
+                this.state.section = section;
+                document.getElementById('mobile-menu').classList.add('hidden');
+                
+                // Stop audio when changing sections
+                const audio = document.getElementById('global-audio-player');
+                if(audio) { audio.pause(); audio.currentTime = 0; }
+
+                // Update Nav State
+                ['hoeren', 'lesen', 'schreiben', 'sprechen'].forEach(id => {
+                    const btn = document.getElementById('nav-' + id);
+                    if(btn) {
+                        if(id === section) btn.classList.add('bg-hayfordAccent', 'text-blue-900', 'font-bold');
+                        else btn.classList.remove('bg-hayfordAccent', 'text-blue-900', 'font-bold');
+                    }
+                });
+
+                const container = document.getElementById('content');
+                container.scrollTop = 0;
+
+                if(section === 'home') container.innerHTML = this.templates.home();
+                else if(section === 'hoeren') container.innerHTML = this.templates.hoeren();
+                else if(section === 'lesen') container.innerHTML = this.templates.lesen();
+                else if(section === 'schreiben') container.innerHTML = this.templates.schreiben();
+                else if(section === 'sprechen') container.innerHTML = this.templates.sprechen();
+            },
+
+            // --- TEMPLATES ---
+            templates: {
+                home() {
+                    return `
+                        <div class="max-w-4xl mx-auto text-center fade-in pt-10">
+                            <h1 class="text-4xl font-extrabold text-gray-800 mb-4">Willkommen beim <span class="text-hayfordBlue">DTZ Training</span></h1>
+                            <p class="text-xl text-gray-600 mb-12">Ihr interaktiver Trainer für den Deutsch-Test für Zuwanderer.<br><strong>Modelltest 1 (Die neue Linie 1)</strong></p>
+                            
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-6 px-4">
+                                <div onclick="app.navigate('hoeren')" class="bg-white p-8 rounded-xl shadow-lg border-l-8 border-hayfordBlue cursor-pointer hover:shadow-xl transition group text-left">
+                                    <div class="flex items-center mb-4">
+                                        <div class="w-14 h-14 bg-blue-100 text-hayfordBlue rounded-full flex items-center justify-center mr-4 group-hover:scale-110 transition"><i class="fas fa-headphones text-2xl"></i></div>
+                                        <div>
+                                            <h3 class="text-xl font-bold text-gray-800">Hören</h3>
+                                            <p class="text-sm text-gray-500">20 Aufgaben (4 Teile)</p>
+                                        </div>
+                                    </div>
+                                    <p class="text-gray-600">Original-Audios (lokal speichern!).</p>
+                                </div>
+
+                                <div onclick="app.navigate('lesen')" class="bg-white p-8 rounded-xl shadow-lg border-l-8 border-green-600 cursor-pointer hover:shadow-xl transition group text-left">
+                                    <div class="flex items-center mb-4">
+                                        <div class="w-14 h-14 bg-green-100 text-green-700 rounded-full flex items-center justify-center mr-4 group-hover:scale-110 transition"><i class="fas fa-book-open text-2xl"></i></div>
+                                        <div>
+                                            <h3 class="text-xl font-bold text-gray-800">Lesen</h3>
+                                            <p class="text-sm text-gray-500">25 Aufgaben</p>
+                                        </div>
+                                    </div>
+                                    <p class="text-gray-600">Vollständige Originaltexte (VHS, Anzeigen, Briefe).</p>
+                                </div>
+
+                                <div onclick="app.navigate('schreiben')" class="bg-white p-8 rounded-xl shadow-lg border-l-8 border-yellow-500 cursor-pointer hover:shadow-xl transition group text-left">
+                                    <div class="flex items-center mb-4">
+                                        <div class="w-14 h-14 bg-yellow-100 text-yellow-700 rounded-full flex items-center justify-center mr-4 group-hover:scale-110 transition"><i class="fas fa-pen-nib text-2xl"></i></div>
+                                        <div>
+                                            <h3 class="text-xl font-bold text-gray-800">Schreiben</h3>
+                                            <p class="text-sm text-gray-500">Brief & E-Mail</p>
+                                        </div>
+                                    </div>
+                                    <p class="text-gray-600">Aufgaben: Nachbar Gnaus / Frau Verner.</p>
+                                </div>
+
+                                <div onclick="app.navigate('sprechen')" class="bg-white p-8 rounded-xl shadow-lg border-l-8 border-purple-600 cursor-pointer hover:shadow-xl transition group text-left">
+                                    <div class="flex items-center mb-4">
+                                        <div class="w-14 h-14 bg-purple-100 text-purple-700 rounded-full flex items-center justify-center mr-4 group-hover:scale-110 transition"><i class="fas fa-comments text-2xl"></i></div>
+                                        <div>
+                                            <h3 class="text-xl font-bold text-gray-800">Sprechen</h3>
+                                            <p class="text-sm text-gray-500">Alle 3 Teile</p>
+                                        </div>
+                                    </div>
+                                    <p class="text-gray-600">Sich vorstellen, Bildbeschreibung & Planung.</p>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                },
+
+                hoeren() {
+                    const parts = [
+                        {
+                            id: 1, 
+                            title: "Teil 1: Telefonansagen & Durchsagen", 
+                            info: "Sie hören vier Ansagen. Zu jeder Ansage gibt es eine Aufgabe. Was ist richtig? Kreuzen Sie an.",
+                            audioSrc: "Teil 1 _Audio_01.mp3",
+                            text: "<p class='mb-2'><strong>Nummer 1.</strong> Verehrte Fahrgäste, hier noch eine Durchsage für Reisende in Richtung Cottbus. Unser Zug wird mit circa fünfzehnminütiger Verspätung in Dresden ankommen. Leider kann dort die Regionalbahn nach Cottbus nicht warten. Reisende, die in Dresden zur Weiterfahrt nach Cottbus umsteigen wollten, fahren bitte bis Chemnitz. Dort haben Sie Anschluss.</p><p class='mb-2'><strong>Nummer 2.</strong> Sehr geehrte Kunden, beachten Sie bitte unsere Frühjahrsaktion im April. Bis einschließlich 30. April erhalten Sie bei einem Einkauf von über 150 € einen Preisnachlass von 20% auf jedes gekaufte Produkt aus unserer Gartenabteilung. Von der Aktion ausgenommen sind Gartenmöbel.</p><p class='mb-2'><strong>Nummer 3.</strong> Guten Tag, Herr Moser, hier spricht Anger von der Hausverwaltung. Sie hatten eine Nachricht hinterlassen, dass eine feuchte Stelle in Ihrem Wohnzimmer ist. Wir würden gerne morgen früh einen Handwerker vorbeischicken. Unser Büro ist von 8 bis 16 Uhr besetzt. Nach 16 Uhr melden Sie sich doch bitte direkt bei dem Handwerker, Herrn Kleyer.</p><p><strong>Nummer 4.</strong> Guten Tag, Sprachberatung der VHS Köln. Die Sprachberatung ist Montag- und Mittwochvormittag von 9 bis 12 Uhr und Dienstag- und Donnerstagnachmittag von 16 bis 18 Uhr für Sie da.</p>",
+                            tasks: [
+                                { id: 1, title: "Frage 1", q: "Fahrgäste nach Cottbus...", opts: ["kommen in 15 Min an", "müssen in Chemnitz umsteigen", "sollen in Dresden aussteigen"], correct: 1, why: "Richtig! Die Durchsage sagt: 'Reisende... fahren bitte bis Chemnitz' und steigen dort um." },
+                                { id: 2, title: "Frage 2", q: "Im April bekommen Kunden...", opts: ["20% auf alles", "die Heim- und Gartencard günstiger", "Gartenartikel günstiger"], correct: 2, why: "Richtig! Es gibt 20% Rabatt auf Produkte aus der Gartenabteilung (ausgenommen Möbel)." },
+                                { id: 3, title: "Frage 3", q: "Es ist 16:30 Uhr. Was soll Herr Moser tun?", opts: ["Bei der Hausverwaltung anrufen", "Eine Nachricht sprechen", "Heute noch bei Herrn Kleyer anrufen"], correct: 2, why: "Richtig! Die Verwaltung ist nur bis 16 Uhr da. 'Nach 16 Uhr melden Sie sich doch bitte direkt bei dem Handwerker, Herrn Kleyer'." },
+                                { id: 4, title: "Frage 4", q: "Wann können Sie zur Sprachberatung kommen?", opts: ["Dienstagvormittags", "Montagvormittags", "Wenn Sie sich zum Kurs anmelden"], correct: 1, why: "Richtig! Die Ansage sagt: 'Montag- und Mittwochvormittag von 9 bis 12 Uhr'." }
+                            ]
+                        },
+                        {
+                            id: 2, 
+                            title: "Teil 2: Radio-Meldungen", 
+                            info: "Sie hören fünf Ansagen aus dem Radio. Was ist richtig?",
+                            audioSrc: "Teil 2__Audio_02.mp3",
+                            text: "<p class='mb-2'><strong>Nummer 5.</strong> Der Sommer hält jetzt wirklich Einzug... von heute an gibt es Sonnenschein pur mit Temperaturen um die 30 Grad. Erst am Montag ziehen von Westen her Wolken auf.</p><p class='mb-2'><strong>Nummer 6.</strong> Stuttgart. Der diesjährige Marathonlauf rund um den Fernsehturm soll am 25. Mai stattfinden. Sportler können sich bis 10. Mai anmelden.</p><p class='mb-2'><strong>Nummer 7.</strong> Radio ABC 4 verlost dafür vier Eintrittskarten. Rufen Sie an ... und mit ein bisschen Glück gehört eine der Eintrittskarten Ihnen.</p><p class='mb-2'><strong>Nummer 8.</strong> Achtung Autofahrer! Auf der Autobahn A 7 Kassel Würzburg kommt Ihnen zwischen dem Kasseler Kreuz und Melsungen ein Fahrzeug entgegen. Bitte bleiben Sie rechts.</p><p><strong>Nummer 9.</strong> Die Autofahrer werden gebeten, am Stadtrand zu parken und mit der U-Bahn zum Stadion zu fahren. Rund um das Stadion sind alle Parkplätze bereits besetzt.</p>",
+                            tasks: [
+                                { id: 5, title: "Frage 5", q: "Was hören Sie?", opts: ["Den Wetterbericht", "Die Nachrichten", "Einen Veranstaltungstipp"], correct: 0, why: "Richtig! Es wird über Sonnenschein, Temperaturen und Wolken berichtet." },
+                                { id: 6, title: "Frage 6", q: "Die Sportveranstaltung ist am...", opts: ["10. Mai", "20. April", "25. Mai"], correct: 2, why: "Richtig! Der Marathon soll am 25. Mai stattfinden." },
+                                { id: 7, title: "Frage 7", q: "Wenn man bei Radio ABC 4 anruft, kann man...", opts: ["Eintrittskarten bestellen", "etwas gewinnen", "sich Musik wünschen"], correct: 1, why: "Richtig! Das Radio 'verlost' vier Eintrittskarten." },
+                                { id: 8, title: "Frage 8", q: "Auf der A7...", opts: ["fährt ein Auto falsch", "ist die Gefahr vorbei", "ist die rechte Spur gesperrt"], correct: 0, why: "Richtig! 'Kommt Ihnen... ein Fahrzeug entgegen'. Das ist ein Falschfahrer." },
+                                { id: 9, title: "Frage 9", q: "Die Besucher des Fußballspiels...", opts: ["finden noch Parkplätze am Stadion", "können nicht mehr am Stadtrand parken", "sollen die öffentlichen Verkehrsmittel benutzen"], correct: 2, why: "Richtig! Autofahrer werden gebeten, mit der U-Bahn zu fahren." }
+                            ]
+                        },
+                        {
+                            id: 3, 
+                            title: "Teil 3: Gespräche", 
+                            info: "Sie hören vier Gespräche. Zu jedem Gespräch gibt es zwei Aufgaben.",
+                            audioSrc: "Teil 3__Audio_03.mp3",
+                            text: "<p class='mb-2'><strong>Nummer 10 und 11.</strong> Hallo Sabine, Richard hier. ... Wir machen auch eine Einweihungsparty und zwar am 15. Juni. Können wir die Kinder mitbringen? - Ja klar, Simone und Peter kommen auch mit ihren beiden.</p><p class='mb-2'><strong>Nummer 12 und 13.</strong> Herr Gebel, vielleicht haben Sie schon gehört, dass wir planen, eine neue Vertriebssoftware in Ihrer Abteilung zu installieren. Die Einweisung, beziehungsweise Weiterbildung, soll im Juni sein.</p><p class='mb-2'><strong>Nummer 14 und 15.</strong> Mein Sohn ist in der neunten Klasse und hat schon seit einiger Zeit große Probleme, aber nur in Französisch. Vielleicht lernt ihr Sohn lieber in einer Gruppe. Zurzeit haben wir eine Französisch-Gruppe mit 5 Kindern.</p><p><strong>Nummer 16 und 17.</strong> Ich habe Ihre Anzeige in der Zeitung gesehen. Sie suchen einen Fahrer? - Ja. Haben Sie Interesse? Haben Sie denn den erforderlichen Führerschein CE? Und haben Sie schon als Fahrer gearbeitet?</p>",
+                            tasks: [
+                                { id: 10, title: "Frage 10", q: "Die Personen sind Bekannte.", type: 'rf', correct: 'richtig', why: "Richtig! Richard und Sabine duzen sich und sprechen über eine private Einweihungsparty." },
+                                { id: 11, title: "Frage 11", q: "Sabine...", opts: ["bringt Getränke zur Party mit", "kommt mit ihrer Familie zur Party", "fährt am 15. Juni in den Urlaub"], correct: 1, why: "Richtig! Richard bestätigt: 'Simone und Peter kommen auch mit ihren beiden [Kindern]...'. Sabine sagt vorher 'Können wir die Kinder mitbringen?'" },
+                                { id: 12, title: "Frage 12", q: "Herr Gebel ist der Chef von Frau Liebherr.", type: 'rf', correct: 'falsch', why: "Richtig (Falsch angekreuzt)! Frau Liebherr leitet das Gespräch und informiert Herrn Gebel über seine Schulung. Sie ist eher die Vorgesetzte." },
+                                { id: 13, title: "Frage 13", q: "Herr Gebel und Frau Liebherr sprechen über...", opts: ["den Betriebsausflug", "die Urlaubsplanung", "die Weiterbildung für ein Computerprogramm"], correct: 2, why: "Richtig! Es geht um die 'Einweisung beziehungsweise Weiterbildung' für die neue Software." },
+                                { id: 14, title: "Frage 14", q: "Herr Schneider möchte Französisch lernen.", type: 'rf', correct: 'falsch', why: "Richtig (Falsch angekreuzt)! Sein Sohn Jens hat Probleme." },
+                                { id: 15, title: "Frage 15", q: "Frau König...", opts: ["bietet einen Gruppenkurs an", "empfiehlt einen Nachhilfelehrer", "gibt mittwochvormittags Unterricht"], correct: 0, why: "Richtig! Sie sagt: 'Zurzeit haben wir eine Französisch-Gruppe'." },
+                                { id: 16, title: "Frage 16", q: "Simon Lucarella sucht eine neue Stelle.", type: 'rf', correct: 'richtig', why: "Richtig! Er ruft wegen der Stellenanzeige als Fahrer an." },
+                                { id: 17, title: "Frage 17", q: "Frau Franke möchte wissen...", opts: ["ob Herr Lucarella Berufserfahrung hat", "wann er den Führerschein gemacht hat", "wie die Arbeitszeiten sind"], correct: 0, why: "Richtig! Sie fragt explizit: 'Haben Sie schon als Fahrer gearbeitet?'" }
+                            ]
+                        },
+                        {
+                            id: 4, 
+                            title: "Teil 4: Meinungen (Fernsehen)", 
+                            info: "Sie hören Aussagen zu einem Thema. Wer sagt was?",
+                            audioSrc: "Teil 4__Audio_04.mp3",
+                            text: "<p class='mb-2'><strong>Nummer 18.</strong> Viel lieber als fernzusehen, treffe ich mich mit meinen Bekannten. Wir gehen dann ins Kino... und unterhalten uns über die Themen, die wirklich für uns wichtig sind.</p><p class='mb-2'><strong>Nummer 19.</strong> Wenn ich am Abend von der Arbeit nach Hause komme, dann bin ich eigentlich viel zu müde... es ist mir willkommen, wenn ich am Abend einfach nur unterhalten werde.</p><p><strong>Nummer 20.</strong> Schlimm finde ich es, wenn Kinder den ganzen Tag vor dem Fernseher sitzen, denn Kinder gehören raus an die frische Luft.</p>",
+                            tasks: [
+                                { id: 18, title: "Frage 18", q: "Aussage 18 passt zu:", opts: ['a','b','c','d','e','f'], correct: 'd', why: "Richtig! Person 18 trifft lieber Bekannte und redet über wichtige Themen. (d: Es ist besser, mit anderen Menschen... zu sprechen)." },
+                                { id: 19, title: "Frage 19", q: "Aussage 19 passt zu:", opts: ['a','b','c','d','e','f'], correct: 'a', why: "Richtig! Person 19 will sich am Abend entspannen und unterhalten lassen. (a: Beim Fernsehen kann man sich sehr gut entspannen)." },
+                                { id: 20, title: "Frage 20", q: "Aussage 20 passt zu:", opts: ['a','b','c','d','e','f'], correct: 'e', why: "Richtig! Person 20 findet es schlimm, wenn Kinder vor dem TV sitzen statt draußen zu spielen. (e: Kinder sollten lieber draußen spielen)." }
+                            ]
+                        }
+                    ];
+
+                    let html = `<div class="max-w-4xl mx-auto fade-in">
+                        <div class="flex justify-between items-center mb-6">
+                            <h2 class="text-2xl font-bold text-hayfordBlue">Hören: Modelltest 1</h2>
+                            <span class="bg-yellow-100 text-yellow-800 text-xs px-2 py-1 rounded font-bold">20 Fragen</span>
+                        </div>
+                        <div class="space-y-8">`;
+
+                    parts.forEach(part => {
+                        html += `
+                            <div class="bg-white rounded-xl shadow-md border border-gray-200 overflow-hidden">
+                                <div class="bg-gray-50 p-4 border-b border-gray-200 flex flex-col md:flex-row justify-between items-center gap-4">
+                                    <div>
+                                        <h3 class="font-bold text-lg text-hayfordBlue">${part.title}</h3>
+                                        <p class="text-sm text-gray-500">${part.info}</p>
+                                    </div>
+                                    <div class="flex items-center gap-3">
+                                        <!-- Play Button for Real Audio -->
+                                        <button onclick="app.playRealAudio('${part.audioSrc}')" id="btn-play-${part.id}" class="bg-green-600 hover:bg-green-700 text-white font-bold px-4 py-2 rounded-lg text-sm transition shadow-sm flex items-center">
+                                            <i class="fas fa-play mr-2"></i> Audio
+                                        </button>
+                                        
+                                        <!-- Transcript Button -->
+                                        <button onclick="app.toggleSolution('transcript-${part.id}')" class="bg-blue-100 hover:bg-blue-200 text-blue-800 font-bold px-4 py-2 rounded-lg text-sm transition shadow-sm border border-blue-200">
+                                            <i class="fas fa-align-left mr-2"></i> Transkript
+                                        </button>
+                                    </div>
+                                </div>
+                                <div id="transcript-${part.id}" class="hidden p-6 bg-yellow-50 border-b border-gray-200 text-sm text-gray-800 leading-relaxed font-serif">
+                                    <strong class="block mb-2 text-gray-600 uppercase text-xs">Transkript:</strong>
+                                    ${part.text}
+                                </div>
+                                <div class="p-6">
+                                    ${part.tasks.map(task => app.components.questionCard(task)).join('')}
+                                </div>
+                            </div>
+                        `;
+                    });
+
+                    html += `</div></div>`;
+                    return html;
+                },
+
+                lesen() {
+                    return `<div class="max-w-4xl mx-auto fade-in">
+                        <h2 class="text-2xl font-bold text-hayfordBlue mb-6">Lesen: Teil 1 - 5</h2>
+                        
+                        <!-- Teil 1 -->
+                        <div class="mb-12">
+                            <h3 class="text-xl font-bold mb-4 border-l-4 border-hayfordAccent pl-3">Teil 1: VHS Programm (Volkshochschule Merlenbach)</h3>
+                            <div class="reading-container text-sm">
+                                <h4 class="reading-h">Volkshochschule Merlenbach - Unsere Angebote und Kurse</h4>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                    <div class="border p-3 bg-gray-50">
+                                        <strong class="text-hayfordBlue block mb-1">Fachbereich 1</strong>
+                                        <ul class="list-disc pl-4 text-xs space-y-1">
+                                            <li>Politik am Nachmittag: Kurze Vorträge und anschließende Diskussion.</li>
+                                            <li>Philosophie für Einsteiger: Von Griechenland bis Indien.</li>
+                                            <li>Wie andere Kulturen kochen (Vortrag + Diskussion).</li>
+                                            <li>Mit dem Fahrrad durch Europa (Vortrag mit Bildern).</li>
+                                        </ul>
+                                    </div>
+                                    <div class="border p-3 bg-gray-50">
+                                        <strong class="text-hayfordBlue block mb-1">Fachbereich 2</strong>
+                                        <ul class="list-disc pl-4 text-xs space-y-1">
+                                            <li>Comer en Español - Kochkurs mit spanischer Konversation (B2).</li>
+                                            <li>Englische Grammatik B1/B2.</li>
+                                            <li>Mit Liedern lernen - amerikanisches Englisch (ab B1).</li>
+                                            <li>Deutsch für den Beruf (B2).</li>
+                                        </ul>
+                                    </div>
+                                    <div class="border p-3 bg-gray-50">
+                                        <strong class="text-hayfordBlue block mb-1">Fachbereich 3</strong>
+                                        <ul class="list-disc pl-4 text-xs space-y-1">
+                                            <li>Mama Fit - für Schwangere.</li>
+                                            <li>Tanzkurs für Paare.</li>
+                                            <li>Ballsportarten: Endlich die Regeln verstehen!</li>
+                                            <li>Zusammen wandern in der Umgebung (ab 5 Personen).</li>
+                                            <li>Sport zum Abnehmen.</li>
+                                            <li>Vegetarische Ernährung für Sportler.</li>
+                                        </ul>
+                                    </div>
+                                    <div class="border p-3 bg-gray-50">
+                                        <strong class="text-hayfordBlue block mb-1">Fachbereich 4</strong>
+                                        <ul class="list-disc pl-4 text-xs space-y-1">
+                                            <li>Gesund backen ohne Zucker.</li>
+                                            <li>Deutschlands Küche: Besser kochen lernen!</li>
+                                            <li>Richtig kochen, leichter leben - Rezepte zum Abnehmen und Wohlfühlen.</li>
+                                            <li>Das ist vegan? - Lecker essen ohne tierische Zutaten.</li>
+                                            <li>So kocht man in: Bangkok.</li>
+                                        </ul>
+                                    </div>
+                                    <div class="border p-3 bg-gray-50">
+                                        <strong class="text-hayfordBlue block mb-1">Fachbereich 5</strong>
+                                        <ul class="list-disc pl-4 text-xs space-y-1">
+                                            <li>Nähkurs für Männer.</li>
+                                            <li>So geht renovieren: Tapezieren und streichen.</li>
+                                            <li>Richtig bewegen - achtsam putzen mit Musik.</li>
+                                            <li>Essbare Geschenke (vegetarisch) herstellen.</li>
+                                            <li>Garten in der Stadt: Urban Gardening lernen.</li>
+                                        </ul>
+                                    </div>
+                                    <div class="border p-3 bg-gray-50">
+                                        <strong class="text-hayfordBlue block mb-1">Fachbereich 6</strong>
+                                        <ul class="list-disc pl-4 text-xs space-y-1">
+                                            <li>Fußball für Senioren.</li>
+                                            <li>So geht Smartphone für Senioren.</li>
+                                            <li>Lauftreff für Senioren.</li>
+                                            <li>Tages-Oma/Tages-Opa werden.</li>
+                                            <li>Senioren kochen Gerichte aus der Türkei.</li>
+                                        </ul>
+                                    </div>
+                                    <div class="border p-3 bg-gray-50">
+                                        <strong class="text-hayfordBlue block mb-1">Fachbereich 7</strong>
+                                        <ul class="list-disc pl-4 text-xs space-y-1">
+                                            <li>Gitarre lernen und singen (für Kinder ab 10).</li>
+                                            <li>Sprachen lernen mit Musik: Pop aus Österreich verstehen.</li>
+                                            <li>Malen in der Natur.</li>
+                                            <li>Busreise ins Musikinstrumenten-Museum Berlin (ab 10 Personen).</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                            ${app.components.questionCard({id:21, title:"Zuordnung", q:"Sie möchten Ihr Gewicht reduzieren, ohne Sport zu machen.", opts:["Fachbereich 4", "Fachbereich 3", "anderer Fachbereich"], correct:0, why:"Richtig! Fachbereich 4 bietet 'Richtig kochen, leichter leben - Rezepte zum Abnehmen' an."})}
+                            ${app.components.questionCard({id:22, title:"Zuordnung", q:"Sie möchten schnell Ihr Deutsch verbessern.", opts:["Fachbereich 7", "Fachbereich 2", "anderer Fachbereich"], correct:1, why:"Richtig! Fachbereich 2 bietet 'Deutsch für den Beruf' an."})}
+                            ${app.components.questionCard({id:23, title:"Zuordnung", q:"Sie würden gern mit anderen eine Städtereise machen.", opts:["Fachbereich 1", "Fachbereich 5", "anderer Fachbereich"], correct:2, why:"Richtig! Fachbereich 7 bietet eine 'Busreise ins Musikinstrumenten-Museum Berlin'. Da FB 7 nicht zur Auswahl steht, ist 'anderer Fachbereich' korrekt."})}
+                            ${app.components.questionCard({id:24, title:"Zuordnung", q:"Ihre Bekannte will ein Instrument lernen.", opts:["Fachbereich 7", "Fachbereich 2", "anderer Fachbereich"], correct:2, why:"Richtig! FB 7 bietet Gitarre nur 'für Kinder ab 10' an. Da die Bekannte (Erwachsene) es lernen will, passt es nicht. Daher 'anderer'."})}
+                            ${app.components.questionCard({id:25, title:"Zuordnung", q:"Sie möchten lernen, deutsche Gerichte zu kochen.", opts:["Fachbereich 6", "Fachbereich 4", "anderer Fachbereich"], correct:1, why:"Richtig! In FB 4 gibt es 'Deutschlands Küche: Besser kochen lernen!'."})}
+                        </div>
+
+                        <!-- Teil 2 -->
+                        <div class="mb-12">
+                            <h3 class="text-xl font-bold mb-4 border-l-4 border-hayfordAccent pl-3">Teil 2: Anzeigen</h3>
+                            <div class="reading-container text-xs">
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                    <div class="border p-3 bg-white shadow-sm relative">
+                                        <span class="absolute top-0 right-0 bg-blue-100 text-blue-800 px-2 font-bold text-xs">a</span>
+                                        <p>Wir brauchen erfahrenen und zuverlässigen <strong>Installateur für Bad und Sanitär</strong>, der auch bereit ist, im Notdienst an den Wochenenden zu arbeiten! Vollzeitstelle mit übertariflichem Lohn und einem guten Arbeitsklima.<br>Bewerbung an: Markovic-Haustechnik, Föhrerstr. 3.</p>
+                                    </div>
+                                    <div class="border p-3 bg-white shadow-sm relative">
+                                        <span class="absolute top-0 right-0 bg-blue-100 text-blue-800 px-2 font-bold text-xs">b</span>
+                                        <p><strong>Nachmieter gesucht</strong> zum 01.05. für eine helle 3 ZKB-Wohnung mit großem Balkon, 75 m², in einem Altbau mit freundlichen Nachbarn. Zentral gelegen, aber ruhig. 830 € + NK. (Keine Maklerprovision). Kinder sind willkommen. Renovierung erforderlich! 0167/45239.</p>
+                                    </div>
+                                    <div class="border p-3 bg-white shadow-sm relative">
+                                        <span class="absolute top-0 right-0 bg-blue-100 text-blue-800 px-2 font-bold text-xs">c</span>
+                                        <p><strong>Meier Transporte und Logistik</strong><br>Wir sind ein etabliertes mittelständisches Unternehmen und suchen ab sofort:<br>- Sicherheitsmitarbeiter*innen in Teilzeit für Fr. bis So., 20-6 Uhr (gern Studenten)<br>- Fahrer*innen in Vollzeit<br>Bei Interesse bitte melden bei: Jonas Meier, 098/674509</p>
+                                    </div>
+                                    <div class="border p-3 bg-white shadow-sm relative">
+                                        <span class="absolute top-0 right-0 bg-blue-100 text-blue-800 px-2 font-bold text-xs">d</span>
+                                        <p><strong>Neueröffnung: Kleidung & Co</strong> - der Secondhand-Laden für kleine Größen. Großes Angebot an günstiger Kleidung für Erwachsene, bis Größe S (Frauen) bzw. 46 (Männer). Wagemannstr. 17.</p>
+                                    </div>
+                                    <div class="border p-3 bg-white shadow-sm relative">
+                                        <span class="absolute top-0 right-0 bg-blue-100 text-blue-800 px-2 font-bold text-xs">e</span>
+                                        <p><strong>Familie mit Hund und Katze</strong> (trotzdem ruhige Mieter!) sucht ein neues Zuhause: 4-5 Zimmerwohnung oder ein kleines Haus in Mainz und Umgebung. Gerne mit Garten! Keine Makler! 04554/670934.</p>
+                                    </div>
+                                    <div class="border p-3 bg-white shadow-sm relative">
+                                        <span class="absolute top-0 right-0 bg-blue-100 text-blue-800 px-2 font-bold text-xs">f</span>
+                                        <p>Ich bin 16 Jahre alt und Schülerin am Heinrich-Heine-Gymnasium. Ich mag Kinder und Tiere und kann stundenweise <strong>abends oder am Wochenende auf Ihr Kind oder Ihren Hund aufpassen</strong>. Nur in Wiesbaden. Habe „Baby-Führerschein“. @Reina_zuverlässig</p>
+                                    </div>
+                                    <div class="border p-3 bg-white shadow-sm relative">
+                                        <span class="absolute top-0 right-0 bg-blue-100 text-blue-800 px-2 font-bold text-xs">g</span>
+                                        <p><strong>KINDERBETREUUNG</strong><br>Sie sind Eltern, berufstätig und brauchen täglich während der Arbeitszeit eine zuverlässige Kinderbetreuung? Wir vermitteln Tagesmütter, -väter, -omas und -opas. Lassen Sie sich bei uns kostenlos registrieren. Betreuung e.V. 089/6842315.</p>
+                                    </div>
+                                    <div class="border p-3 bg-white shadow-sm relative">
+                                        <span class="absolute top-0 right-0 bg-blue-100 text-blue-800 px-2 font-bold text-xs">h</span>
+                                        <p>Die Kinder sind groß und wir brauchen Platz für Neues: Kinderhosen, Pullover, T-Shirts (für Kindergartenkinder, Gr. 116 bis 152), süße Kuscheltiere, Spielzeug und Sammelkarten, Hochbett aus Holz zu verkaufen. <strong>Privater Hof-Flohmarkt</strong> am Samstag ab 9 Uhr, Grabenstraße 19.</p>
+                                    </div>
+                                </div>
+                            </div>
+                            ${app.components.questionCard({id:26, title:"Zuordnung", q:"Sie studieren und suchen einen regelmäßigen Nebenjob.", opts:['a','b','c','d','e','f','g','h','x'], correct:'c', why:"Richtig! Anzeige c sucht Teilzeitkräfte, 'gern Studenten'."})}
+                            ${app.components.questionCard({id:27, title:"Zuordnung", q:"Sie möchten am Samstagabend ausgehen und brauchen einen Babysitter.", opts:['a','b','c','d','e','f','g','h','x'], correct:'f', why:"Richtig! Die Schülerin in Anzeige f bietet 'abends oder am Wochenende' an."})}
+                            ${app.components.questionCard({id:28, title:"Zuordnung", q:"Sie suchen eine Wohnung, für die Sie keine Maklergebühren bezahlen müssen.", opts:['a','b','c','d','e','f','g','h','x'], correct:'b', why:"Richtig! Anzeige b wirbt mit 'Keine Maklerprovision'."})}
+                            ${app.components.questionCard({id:29, title:"Zuordnung", q:"Ihre Schwester ist schwanger und braucht Kleidung für ihr Baby.", opts:['a','b','c','d','e','f','g','h','x'], correct:'x', why:"Richtig! Anzeige h verkauft Kinderkleidung ab Gr. 116 (nicht für Babys). Anzeige d ist für Erwachsene."})}
+                            ${app.components.questionCard({id:30, title:"Zuordnung", q:"Ihre Chefin möchte ihr Haus in Mainz vermieten.", opts:['a','b','c','d','e','f','g','h','x'], correct:'e', why:"Richtig! In Anzeige e *sucht* eine Familie ein Haus in Mainz. Die Chefin kann sich dort melden."})}
+                        </div>
+
+                        <!-- Teil 3 -->
+                        <div class="mb-12">
+                            <h3 class="text-xl font-bold mb-4 border-l-4 border-hayfordAccent pl-3">Teil 3: Mitteilungen</h3>
+                            <div class="reading-container">
+                                <div class="mb-6 p-4 bg-gray-50 border-l-4 border-blue-200">
+                                    <h4 class="font-bold text-hayfordBlue mb-2">Lust auf Neues? Die Volkshochschule lädt ein!</h4>
+                                    <p class="mb-2">Am 20. Juli findet von 15 bis 22 Uhr zum Abschluss des Semesters das Sommerfest der Volkshochschule statt. Wie jedes Jahr stellen Teilnehmerinnen und Teilnehmer aus verschiedenen Kursen vor, was sie gemacht haben. Besucherinnen und Besucher können so das Angebot kennenlernen und sich bereits für neue Kurse im Herbstsemester anmelden.</p>
+                                    <p class="mb-2">Außerdem finden bis 19 Uhr 20-minütige Mini-Kurse aus den Bereichen Sprachen (Spanisch bzw. Englisch für den Urlaub) und Sport (Zumba, Rückengymnastik, Yoga, Pilates) statt. Die Teilnahme ist kostenlos. Ab 20 Uhr spielt das Orchester der Volkshochschule Tanzmusik. Und für alle, die lieber singen als tanzen möchten, gibt es ab 19 Uhr Karaoke zu bekannten Liedern aus der ganzen Welt. Für ein buntes Angebot an kleinen Speisen sorgen die Koch- und Backkurse.</p>
+                                    <p>Die Volkshochschule freut sich auf Sie!</p>
+                                </div>
+                                <div class="mb-6 p-4 bg-gray-50 border-l-4 border-blue-200">
+                                    <h4 class="font-bold text-hayfordBlue mb-2">Liebe Bewohner der Schillerstraße 12/13,</h4>
+                                    <p class="mb-2">Ihr Haus ist über 150 Jahre alt. Sie wissen am besten, dass es schön, aber manchmal auch etwas teurer ist, in einem historischen Gebäude zu wohnen. Deshalb wurden in den letzten Monaten die Wasser- und Stromleitungen erneuert, neue Fenster eingebaut und jeweils der Eingang und das Treppenhaus renoviert.</p>
+                                    <p class="mb-2">Leider hat es doch etwas länger gedauert als geplant und oft war es laut und dreckig. Wir möchten uns deshalb bei Ihnen allen für Ihre Geduld während der Arbeiten bedanken.</p>
+                                    <p>Dank Ihrer Spende haben wir jetzt auch wieder eine wunderschöne Gartenanlage und einen Spielplatz für alle Kinder. Dieser wird voraussichtlich am 15. Mai fertiggestellt, solange den Bereich bitte nicht betreten. Halten Sie sich dann bitte auch an die Zeiten für die Benutzung.</p>
+                                </div>
+                                <div class="p-4 bg-gray-50 border-l-4 border-blue-200">
+                                    <h4 class="font-bold text-hayfordBlue mb-2">Sehr geehrte Frau Zarnak,</h4>
+                                    <p class="mb-2">es ist so weit: Wir können unseren treuen Kundinnen und Kunden nun das schnellste Internet anbieten. Wir freuen uns, dass Sie uns weiterhin vertrauen.</p>
+                                    <p class="mb-2">Am Donnerstag, 13.4., werden wir die neue Glasfaser-Leitung für Ihr Haus freischalten. In der Zeit von 9 Uhr bis 10 Uhr ist es daher nicht möglich, dass Sie sich mit dem Internet verbinden. Wir bitten Sie, nach der Umstellung Ihren Router neu zu installieren.</p>
+                                    <p>Wie Sie das tun können, erklären wir Ihnen in diesem Video (So geht's). Bitte sehen Sie sich das Video vor dem genannten Termin an. Es ist nicht nötig, dass ein Techniker zu Ihnen kommt. Sollten Sie nach der Umstellung Probleme mit Ihrem Anschluss haben, erreichen Sie uns wie immer kostenlos unter unserer Service-Nummer 0800-989897.</p>
+                                </div>
+                            </div>
+                            ${app.components.questionCard({id:31, title:"Richtig/Falsch", q:"Die Volkshochschule bietet im Sommer Kurse an.", type:'rf', correct:'falsch', why:"Richtig (Falsch angekreuzt)! Es ist ein Sommerfest zum 'Abschluss des Semesters'. Man kann sich für das 'Herbstsemester' anmelden."})}
+                            ${app.components.questionCard({id:32, title:"Multiple Choice", q:"Nachmittags kann man...", opts:["Musik im Orchester machen", "verschiedene Sportarten ausprobieren", "internationale Lieder singen"], correct:1, why:"Richtig! Nachmittags (bis 19 Uhr) gibt es Mini-Kurse in Sport (Zumba, Yoga...). Orchester ist erst ab 20 Uhr."})}
+                            ${app.components.questionCard({id:33, title:"Richtig/Falsch", q:"Die Renovierungsarbeiten in dem Haus sind fertig.", type:'rf', correct:'richtig', why:"Richtig! Im Text steht 'wurden... erneuert' (Vergangenheit). Nur der Spielplatz wird noch fertiggestellt."})}
+                            ${app.components.questionCard({id:34, title:"Multiple Choice", q:"Die Hausverwaltung bittet die Mieter...", opts:["den Spielplatz noch nicht zu benutzen", "mehr Geld zu bezahlen", "sich an die Hausordnung zu halten"], correct:0, why:"Richtig! '...solange den Bereich bitte nicht betreten'."})}
+                            ${app.components.questionCard({id:35, title:"Richtig/Falsch", q:"Frau Zarnak hat ihren Internetanbieter gewechselt.", type:'rf', correct:'falsch', why:"Richtig (Falsch angekreuzt)! Sie ist eine 'treue Kundin' und bleibt beim Anbieter, bekommt nur schnelleres Internet."})}
+                            ${app.components.questionCard({id:36, title:"Multiple Choice", q:"Frau Zarnak soll vor dem 13.4....", opts:["ein Gerät neu installieren", "ein Video sehen", "einen Techniker anrufen"], correct:1, why:"Richtig! 'Bitte sehen Sie sich das Video vor dem genannten Termin an.'"})}
+                        </div>
+
+                        <!-- Teil 4 -->
+                        <div class="mb-12">
+                            <h3 class="text-xl font-bold mb-4 border-l-4 border-hayfordAccent pl-3">Teil 4: AGB (Mader GmbH)</h3>
+                            <div class="reading-container">
+                                <h4 class="font-bold text-hayfordBlue mb-3">Die Allgemeinen Geschäftsbedingungen (AGB) der Mader GmbH</h4>
+                                <p class="mb-3"><strong>Bestellung</strong><br>Wenn Sie eine Bestellung bei uns aufgeben, schicken wir Ihnen eine E-Mail, die den Eingang Ihrer Bestellung bei uns bestätigt und die Einzelheiten Ihrer Bestellung aufführt. Sobald wir das bestellte Produkt an Sie versenden, erhalten Sie eine weitere E-Mail mit dem voraussichtlichen Lieferdatum.</p>
+                                <p class="mb-3"><strong>Versand- und Lieferkosten</strong><br>Die Versandkosten richten sich nach Menge, Größe sowie Gewicht der bestellten Produkte. Für kleine Produkte bieten wir Ihnen einen kostenfreien Versand ab einem Bestellwert von 20 Euro an. Großgeräte liefern wir Ihnen versichert für einen Pauschalbetrag von 15 Euro.</p>
+                                <p class="mb-3"><strong>Rücknahme</strong><br>Unsere Produkte können Sie innerhalb von 30 Tagen nach Erhalt zurückgeben. Bitte geben Sie den Grund für die Rückgabe an und senden Sie das Produkt vollständig an uns zurück. Die Versandkosten erstatten wir Ihnen mit dem Kaufpreis. Deutlich gebrauchte Produkte nehmen wir nicht zurück.</p>
+                                <p><strong>Lieferung</strong><br>Die Lieferung erfolgt an die von Ihnen angegebene Lieferadresse. Bitte achten Sie auf den in der E-Mail angegebenen Liefertermin. Bitte kontaktieren Sie uns, um den Liefertermin oder die Lieferadresse zu ändern.</p>
+                            </div>
+                            ${app.components.questionCard({id:37, title:"Richtig/Falsch", q:"Für die Lieferung müssen Kunden nichts bezahlen.", type:'rf', correct:'falsch', why:"Richtig (Falsch angekreuzt)! Es ist nur ab 20 Euro für kleine Produkte kostenlos. Großgeräte kosten 15 Euro."})}
+                            ${app.components.questionCard({id:38, title:"Richtig/Falsch", q:"Man soll schreiben, warum man ein Produkt zurückgibt.", type:'rf', correct:'richtig', why:"Richtig! 'Bitte geben Sie den Grund für die Rückgabe an'."})}
+                            ${app.components.questionCard({id:39, title:"Richtig/Falsch", q:"Den Termin für die Lieferung kann man verschieben.", type:'rf', correct:'richtig', why:"Richtig! 'Kontaktieren Sie uns, um den Liefertermin ... zu ändern'."})}
+                        </div>
+
+                        <!-- Teil 5 -->
+                        <div class="mb-12">
+                            <h3 class="text-xl font-bold mb-4 border-l-4 border-hayfordAccent pl-3">Teil 5: Brief (Nachhilfeinstitut Felix)</h3>
+                            <div class="reading-container">
+                                <p class="mb-4"><strong>Nachhilfeinstitut Felix, Bachstr. 3, 65189 Wiesbaden</strong></p>
+                                <p class="mb-4 text-right">Wiesbaden, 13.04...</p>
+                                <p class="mb-4"><strong>Betreff: Bitte (0) Informationen</strong></p>
+                                <p class="mb-4">Sehr geehrte Damen und Herren,</p>
+                                <p class="mb-2">leider hat mein Sohn Daniel in <strong class="text-hayfordBlue">(40)</strong> Schule große Probleme in Mathematik und Biologie, <strong class="text-hayfordBlue">(41)</strong> suche ich für ihn Nachhilfeunterricht in beiden Fächern.</p>
+                                <p class="mb-2">Ich habe <strong class="text-hayfordBlue">(42)</strong> Anzeige in der Zeitung gelesen und finde das Angebot sehr interessant.</p>
+                                <p class="mb-2"><strong class="text-hayfordBlue">(43)</strong> Sie mir bitte noch ein paar Informationen geben: Bieten Sie nur Gruppenunterricht an oder gibt es auch Einzelunterricht? Ich glaube, mein Sohn lernt allein <strong class="text-hayfordBlue">(44)</strong> als in der Gruppe. Wäre es möglich, dass er am Samstag Nachhilfeunterricht bekommt?</p>
+                                <p class="mb-4">Ich danke Ihnen im Voraus für Ihre Antwort.</p>
+                                <p>Mit <strong class="text-hayfordBlue">(45)</strong> Grüßen</p>
+                                <p>Cora Lentzen</p>
+                            </div>
+                            ${app.components.questionCard({id:40, title:"Lücke 40", q:"... in (40) Schule ...", opts:["den", "der", "die"], correct:1, why:"Richtig! 'In der Schule' (Dativ, feminin)."})}
+                            ${app.components.questionCard({id:41, title:"Lücke 41", q:"... Biologie, (41) suche ich ...", opts:["denn", "deshalb", "wegen"], correct:1, why:"Richtig! 'Deshalb' ist eine Konjunktionaladverb und erfordert Inversion (suche ich). 'Denn' würde 'ich suche' verlangen."})}
+                            ${app.components.questionCard({id:42, title:"Lücke 42", q:"Ich habe (42) Anzeige ...", opts:["ihre", "Ihre", "seine"], correct:1, why:"Richtig! Höfliche Anrede (Damen und Herren) -> 'Ihre'."})}
+                            ${app.components.questionCard({id:43, title:"Lücke 43", q:"(43) Sie mir bitte ...", opts:["Kann", "Konnten", "Könnten"], correct:2, why:"Richtig! 'Könnten' ist die höfliche Bitte (Konjunktiv II)."})}
+                            ${app.components.questionCard({id:44, title:"Lücke 44", q:"... lernt allein (44) als ...", opts:["besser", "bester", "gut"], correct:0, why:"Richtig! Komparativ von gut ist 'besser' (Vergleich mit 'als')."})}
+                            ${app.components.questionCard({id:45, title:"Lücke 45", q:"Mit (45) Grüßen", opts:["freundlich", "freundliche", "freundlichen"], correct:2, why:"Richtig! Dativ Plural Endung ist -en ('Mit freundlichen Grüßen')."})}
+                        </div>
+                    </div>`;
+                },
+
+                schreiben() {
+                    return `
+                    <div class="max-w-5xl mx-auto fade-in">
+                        <h2 class="text-2xl font-bold text-hayfordBlue mb-6">Schreiben (Prüfungssimulation)</h2>
+                        
+                        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                            <!-- Aufgabe A -->
+                            <div class="flex flex-col h-full">
+                                <div class="bg-blue-50 border-l-4 border-hayfordBlue p-5 mb-4 flex-grow">
+                                    <span class="bg-hayfordBlue text-white text-xs px-2 py-1 rounded font-bold mb-2 inline-block">Aufgabe A</span>
+                                    <h3 class="font-bold text-lg mb-2 text-gray-800">Nachbar Herr Gnaus</h3>
+                                    <p class="mb-3 text-sm text-gray-700">Situation: Ihr Nachbar, Herr Gnaus (75, wohnt allein), braucht Hilfe im Alltag. Schreiben Sie ihm eine E-Mail.</p>
+                                    <div class="bg-white p-3 rounded border border-blue-100">
+                                        <p class="text-xs font-bold text-gray-500 uppercase mb-1">Leitpunkte (bitte alle bearbeiten):</p>
+                                        <ul class="list-disc pl-5 text-sm space-y-1 text-gray-800">
+                                            <li>Grund für Ihr Schreiben</li>
+                                            <li>Wann Sie helfen können</li>
+                                            <li>Wie Sie helfen können (Art der Hilfe)</li>
+                                            <li>Was Sie für Ihre Hilfe möchten (Gegenleistung)</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                <div class="bg-white p-4 rounded shadow-md border border-gray-200">
+                                    <textarea id="writing-input-A" class="w-full h-48 p-3 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-hayfordBlue outline-none resize-none font-sans" placeholder="Lieber Herr Gnaus,..."></textarea>
+                                    <div class="flex justify-between items-center mt-2">
+                                        <span class="text-xs text-gray-400" id="word-count-A">0 Wörter</span>
+                                        <button onclick="app.checkWriting('A')" class="bg-hayfordBlue hover:bg-blue-800 text-white px-5 py-2 rounded text-sm font-bold transition shadow"><i class="fas fa-check-double mr-2"></i>Bewerten</button>
+                                    </div>
+                                </div>
+                                <div id="feedback-A" class="hidden mt-4"></div>
+                            </div>
+
+                            <!-- Aufgabe B -->
+                            <div class="flex flex-col h-full">
+                                <div class="bg-yellow-50 border-l-4 border-yellow-500 p-5 mb-4 flex-grow">
+                                    <span class="bg-yellow-600 text-white text-xs px-2 py-1 rounded font-bold mb-2 inline-block">Aufgabe B</span>
+                                    <h3 class="font-bold text-lg mb-2 text-gray-800">Deutschlehrerin Frau Verner</h3>
+                                    <p class="mb-3 text-sm text-gray-700">Situation: Sie haben eine Anzeige gelesen und möchten Ihr Deutsch verbessern. Schreiben Sie an Frau Verner.</p>
+                                    <div class="bg-white p-3 rounded border border-yellow-100">
+                                        <p class="text-xs font-bold text-gray-500 uppercase mb-1">Leitpunkte (bitte alle bearbeiten):</p>
+                                        <ul class="list-disc pl-5 text-sm space-y-1 text-gray-800">
+                                            <li>Grund für Ihr Schreiben</li>
+                                            <li>Wofür und was verbessern (Ziele)</li>
+                                            <li>Wann haben Sie Zeit?</li>
+                                            <li>Wie viel kostet der Unterricht?</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                                <div class="bg-white p-4 rounded shadow-md border border-gray-200">
+                                    <textarea id="writing-input-B" class="w-full h-48 p-3 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-yellow-500 outline-none resize-none font-sans" placeholder="Sehr geehrte Frau Verner,..."></textarea>
+                                    <div class="flex justify-between items-center mt-2">
+                                        <span class="text-xs text-gray-400" id="word-count-B">0 Wörter</span>
+                                        <button onclick="app.checkWriting('B')" class="bg-yellow-600 hover:bg-yellow-700 text-white px-5 py-2 rounded text-sm font-bold transition shadow"><i class="fas fa-check-double mr-2"></i>Bewerten</button>
+                                    </div>
+                                </div>
+                                <div id="feedback-B" class="hidden mt-4"></div>
+                            </div>
+                        </div>
+
+                        <!-- Bewertungskriterien Info -->
+                        <div class="mt-12 p-6 bg-gray-100 rounded-lg border border-gray-300 text-sm text-gray-600">
+                            <h4 class="font-bold text-gray-800 mb-2"><i class="fas fa-info-circle mr-2"></i>Bewertungsskala (DTZ):</h4>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div>
+                                    <strong class="block mb-1">Punkteverteilung:</strong>
+                                    <ul class="list-disc pl-4 space-y-1 text-xs">
+                                        <li><strong>Gesamt:</strong> 20 Punkte maximal.</li>
+                                        <li><strong>Inhalt:</strong> 5 Punkte.</li>
+                                        <li><strong>Sprachliche Mittel & Korrektheit:</strong> 15 Punkte.</li>
+                                    </ul>
+                                </div>
+                                <div>
+                                    <strong class="block mb-1">Ergebnis-Niveaus:</strong>
+                                    <div class="space-y-1 text-xs font-mono bg-white p-2 rounded border">
+                                        <div class="flex justify-between"><span class="text-green-700 font-bold">15 - 20 Punkte</span> <span>= B1 erreicht</span></div>
+                                        <div class="flex justify-between"><span class="text-yellow-600 font-bold">8 - 14 Punkte</span> <span>= A2 erreicht</span></div>
+                                        <div class="flex justify-between"><span class="text-red-600 font-bold">unter 8 Punkte</span> <span>= unter A2</span></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>`;
+                },
+
+                sprechen() {
+                    return `
+                    <div class="max-w-6xl mx-auto fade-in">
+                        <h2 class="text-2xl font-bold text-hayfordBlue mb-6">Sprechen (Kompletter Prüfungsteil)</h2>
+                        
+                        <div class="space-y-12">
+                            
+                            <!-- Teil 1: Sich vorstellen -->
+                            <div class="bg-white rounded-xl shadow-md border border-gray-200 overflow-hidden flex flex-col">
+                                <div class="bg-indigo-50 p-4 border-b border-indigo-100 flex justify-between items-center">
+                                    <h3 class="font-bold text-lg text-indigo-900">Teil 1: Sich vorstellen</h3>
+                                    <span class="text-xs bg-white px-2 py-1 rounded border text-indigo-800 font-bold">ca. 2-3 Min.</span>
+                                </div>
+                                <div class="p-6">
+                                    <div class="mb-4">
+                                        <p class="text-sm text-gray-700 font-bold mb-2">Bitte stellen Sie sich vor (ca. 1 Minute):</p>
+                                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm text-gray-600 mb-4">
+                                            <ul class="space-y-2">
+                                                <li><i class="fas fa-user mr-2 text-indigo-400"></i><strong>Name:</strong> Woher kommt er? Bedeutung?</li>
+                                                <li><i class="fas fa-globe mr-2 text-indigo-400"></i><strong>Herkunft/Geburtsort:</strong> Wo geboren?</li>
+                                                <li><i class="fas fa-map-marker-alt mr-2 text-indigo-400"></i><strong>Wohnort:</strong> Wo/Wie wohnen Sie jetzt/früher?</li>
+                                                <li><i class="fas fa-briefcase mr-2 text-indigo-400"></i><strong>Arbeit/Beruf:</strong> Wo gelernt? Warum dieser Beruf? Aufgaben?</li>
+                                            </ul>
+                                            <ul class="space-y-2">
+                                                <li><i class="fas fa-users mr-2 text-indigo-400"></i><strong>Familie:</strong> Wie groß? Kinder (Alter/Tätigkeit)?</li>
+                                                <li><i class="fas fa-language mr-2 text-indigo-400"></i><strong>Sprache:</strong> Was sprechen Sie zu Hause/mit Kindern? Warum?</li>
+                                            </ul>
+                                        </div>
+                                        <p class="text-xs text-red-600 font-bold mt-4"><i class="fas fa-exclamation-circle mr-1"></i> Profi-Challenge: Beginne keinen Satz mit "Ich"! Bilde mindestens 3 Sätze pro Punkt.</p>
+                                    </div>
+                                    
+                                    <button onclick="app.toggleSolution('sol-1')" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3 px-4 rounded transition text-sm flex items-center justify-center shadow-sm">
+                                        <i class="fas fa-comment-dots mr-2"></i> Musterlösung (Niveau B1+) anzeigen
+                                    </button>
+                                    
+                                    <div id="sol-1" class="hidden mt-4 space-y-4 animate-fade-in-down">
+                                        
+                                        <!-- Name & Herkunft -->
+                                        <div class="bg-white p-4 rounded border border-indigo-100 shadow-sm">
+                                            <strong class="text-indigo-900 block mb-2 text-xs uppercase tracking-wide">Name & Herkunft</strong>
+                                            <p class="text-sm text-gray-700 italic mb-2">"Mein Vorname ist Maria und mein Nachname Silva. Der Name Silva ist in meinem Heimatland Portugal sehr verbreitet und bedeutet ursprünglich 'Wald'. Geboren bin ich in Lissabon, einer wunderschönen Stadt an der Küste."</p>
+                                        </div>
+
+                                        <!-- Wohnort -->
+                                        <div class="bg-white p-4 rounded border border-indigo-100 shadow-sm">
+                                            <strong class="text-indigo-900 block mb-2 text-xs uppercase tracking-wide">Wohnort</strong>
+                                            <p class="text-sm text-gray-700 italic mb-2">"Momentan lebe ich mit meiner Familie in Hamburg, im Stadtteil Altona. Wir haben dort eine kleine, aber gemütliche 3-Zimmer-Wohnung gefunden. Früher, vor meinem Umzug nach Deutschland, habe ich noch bei meinen Eltern in einem großen Haus mit Garten gewohnt."</p>
+                                        </div>
+
+                                        <!-- Arbeit -->
+                                        <div class="bg-white p-4 rounded border border-indigo-100 shadow-sm">
+                                            <strong class="text-indigo-900 block mb-2 text-xs uppercase tracking-wide">Arbeit / Beruf</strong>
+                                            <p class="text-sm text-gray-700 italic mb-2">"Gelernt habe ich den Beruf der Krankenschwester, weil mir der Kontakt mit Menschen sehr wichtig ist. Meine Ausbildung habe ich in einem großen Krankenhaus in Lissabon absolviert. Zu meinen Aufgaben gehörte dort die Betreuung der Patienten und die Ausgabe von Medikamenten."</p>
+                                        </div>
+
+                                        <!-- Familie & Sprache -->
+                                        <div class="bg-white p-4 rounded border border-indigo-100 shadow-sm">
+                                            <strong class="text-indigo-900 block mb-2 text-xs uppercase tracking-wide">Familie & Sprache</strong>
+                                            <p class="text-sm text-gray-700 italic mb-2">"Meine Familie ist nicht sehr groß, sie besteht aus meinem Mann und unseren zwei Kindern. Mein Sohn ist sechs Jahre alt und geht schon in die Schule, während meine Tochter noch den Kindergarten besucht. Zu Hause unterhalten wir uns meistens auf Portugiesisch, damit die Kinder die Sprache nicht vergessen, aber mit Freunden sprechen wir Deutsch."</p>
+                                        </div>
+
+                                        <div class="bg-indigo-50 p-3 rounded text-xs text-indigo-800 border border-indigo-200">
+                                            <strong>Checkliste für B1:</strong>
+                                            <ul class="list-check pl-4 mt-1 space-y-1">
+                                                <li><i class="fas fa-check text-green-600 mr-1"></i> Sätze verbunden (weil, aber, während)?</li>
+                                                <li><i class="fas fa-check text-green-600 mr-1"></i> Satzanfänge variiert (Nicht immer "Ich")?</li>
+                                                <li><i class="fas fa-check text-green-600 mr-1"></i> Details genannt (Alter der Kinder, Aufgaben im Beruf)?</li>
+                                            </ul>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                                <!-- Teil 2: Bildbeschreibung -->
+                                <div class="bg-white rounded-xl shadow-md border border-gray-200 overflow-hidden flex flex-col">
+                                    <div class="bg-blue-50 p-4 border-b border-blue-100 flex justify-between items-center">
+                                        <h3 class="font-bold text-lg text-hayfordBlue">Teil 2: Bildbeschreibung</h3>
+                                        <span class="text-xs bg-white px-2 py-1 rounded border text-blue-800 font-bold">ca. 3 Min.</span>
+                                    </div>
+                                    <div class="p-6 flex-grow">
+                                        <div class="exam-image mb-4 shadow-inner">
+                                            <img src="https://images.unsplash.com/photo-1596464716127-f9a8759fa234?auto=format&fit=crop&w=800&q=80" alt="Kinder auf Spielplatz">
+                                            <div class="exam-image-overlay">Thema: Kinder & Spielen</div>
+                                        </div>
+                                        <p class="text-sm text-gray-600 mb-4 italic">Aufgabe: Beschreiben Sie das Bild und erzählen Sie von Ihren Erfahrungen.</p>
+                                        <ul class="list-disc pl-5 text-sm space-y-2 text-gray-700 mb-6">
+                                            <li>Was sehen Sie auf dem Foto? (Personen, Ort, Handlung)</li>
+                                            <li>Haben Sie Kinder? Was spielen diese gern?</li>
+                                            <li>Mit wem haben Sie als Kind gespielt?</li>
+                                            <li>Was denken Sie: Sollen Kinder allein spielen?</li>
+                                        </ul>
+                                        
+                                        <button onclick="app.toggleSolution('sol-2')" class="w-full bg-hayfordBlue hover:bg-blue-800 text-white font-bold py-3 px-4 rounded transition text-sm flex items-center justify-center shadow-sm">
+                                            <i class="fas fa-chalkboard-teacher mr-2"></i> Musterlösung & B1-Check
+                                        </button>
+                                        
+                                        <div id="sol-2" class="hidden mt-6 animate-fade-in-down">
+                                            <div class="bg-blue-50 p-4 rounded-t-lg border-l-4 border-hayfordBlue">
+                                                <strong class="text-hayfordBlue block mb-2 text-sm uppercase">Musterlösung (Niveau B1):</strong>
+                                                <p class="text-sm text-gray-800 mb-3 leading-relaxed">
+                                                    <span class="font-bold text-blue-700">Bild:</span> „Auf dem Foto sehe ich einen Spielplatz an einem sonnigen Tag. Im Mittelpunkt steht ein Kind, das gerade mutig von einem Holzgerüst in den Sand springt. Ein Mann, wahrscheinlich der Vater, steht daneben. Er lacht und breitet die Arme aus, als ob er das Kind auffangen möchte. Beide haben viel Spaß.“
+                                                </p>
+                                                <p class="text-sm text-gray-800 mb-3 leading-relaxed">
+                                                    <span class="font-bold text-blue-700">Erfahrung:</span> „Das erinnert mich an meine eigene Kindheit. Ich habe früher oft draußen gespielt, aber meistens ohne meine Eltern, nur mit Freunden aus der Nachbarschaft. Wir haben Fußball gespielt oder Verstecken.“
+                                                </p>
+                                                <p class="text-sm text-gray-800 leading-relaxed">
+                                                    <span class="font-bold text-blue-700">Meinung:</span> „Meiner Meinung nach ist es wichtig, dass Kinder an der frischen Luft spielen. Ob Eltern dabei sein müssen, hängt vom Alter ab. Kleine Kinder brauchen Aufsicht, aber ältere sollten auch lernen, selbstständig zu sein.“
+                                                </p>
+                                            </div>
+                                            <div class="bg-gray-100 p-4 rounded-b-lg border border-t-0 border-gray-200 text-xs text-gray-600">
+                                                <strong class="block mb-2 text-gray-800">Selbst-Check (Bewertungskriterien):</strong>
+                                                <ul class="space-y-1">
+                                                    <li><i class="fas fa-check text-green-500 mr-1"></i> Habe ich Details (Kleidung, Wetter, Stimmung) genannt?</li>
+                                                    <li><i class="fas fa-check text-green-500 mr-1"></i> Habe ich über <u>eigene</u> Erfahrungen berichtet?</li>
+                                                    <li><i class="fas fa-check text-green-500 mr-1"></i> Habe ich meine Meinung begründet (weil, deshalb)?</li>
+                                                </ul>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Teil 3: Gemeinsam planen -->
+                                <div class="bg-white rounded-xl shadow-md border border-gray-200 overflow-hidden flex flex-col">
+                                    <div class="bg-green-50 p-4 border-b border-green-100 flex justify-between items-center">
+                                        <h3 class="font-bold text-lg text-green-800">Teil 3: Gemeinsam planen</h3>
+                                        <span class="text-xs bg-white px-2 py-1 rounded border text-green-800 font-bold">ca. 6 Min.</span>
+                                    </div>
+                                    <div class="p-6 flex-grow">
+                                        <div class="bg-green-50 rounded-lg p-4 mb-4 border border-green-100 flex items-start gap-3">
+                                            <i class="fas fa-tasks text-3xl text-green-600 mt-1"></i>
+                                            <div>
+                                                <h4 class="font-bold text-green-900 text-sm mb-1">Situation:</h4>
+                                                <p class="text-sm text-green-800">Ihr Deutschkurs ist zu Ende. Planen Sie eine <strong>Abschiedsparty</strong>.</p>
+                                            </div>
+                                        </div>
+                                        
+                                        <div class="grid grid-cols-2 gap-2 mb-6">
+                                            <div class="text-sm bg-gray-50 p-2 rounded border border-gray-200"><i class="fas fa-map-marker-alt text-green-600 mr-2"></i>Wo feiern?</div>
+                                            <div class="text-sm bg-gray-50 p-2 rounded border border-gray-200"><i class="fas fa-clock text-green-600 mr-2"></i>Wann?</div>
+                                            <div class="text-sm bg-gray-50 p-2 rounded border border-gray-200"><i class="fas fa-users text-green-600 mr-2"></i>Wer kommt?</div>
+                                            <div class="text-sm bg-gray-50 p-2 rounded border border-gray-200"><i class="fas fa-utensils text-green-600 mr-2"></i>Essen/Getränke</div>
+                                        </div>
+
+                                        <button onclick="app.toggleSolution('sol-3')" class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded transition text-sm flex items-center justify-center shadow-sm">
+                                            <i class="fas fa-comments mr-2"></i> Redemittel & B1-Check
+                                        </button>
+
+                                        <div id="sol-3" class="hidden mt-6 animate-fade-in-down">
+                                            <div class="grid grid-cols-1 gap-3 text-sm">
+                                                <div class="bg-blue-50 p-3 rounded border border-blue-100">
+                                                    <strong class="text-blue-800 block mb-1"><i class="fas fa-lightbulb mr-1"></i> Vorschläge machen:</strong>
+                                                    <ul class="list-disc pl-4 text-gray-700 space-y-1">
+                                                        <li>„Ich habe eine Idee: Wollen wir im Park feiern?“</li>
+                                                        <li>„Wie wäre es, wenn wir am Samstag machen?“</li>
+                                                        <li>„Ich schlage vor, dass jeder etwas zu essen mitbringt.“</li>
+                                                    </ul>
+                                                </div>
+                                                <div class="bg-green-50 p-3 rounded border border-green-100">
+                                                    <strong class="text-green-800 block mb-1"><i class="fas fa-thumbs-up mr-1"></i> Zustimmen:</strong>
+                                                    <ul class="list-disc pl-4 text-gray-700 space-y-1">
+                                                        <li>„Das ist eine hervorragende Idee!“</li>
+                                                        <li>„Ja, damit bin ich einverstanden.“</li>
+                                                        <li>„Das machen wir so. Das passt mir gut.“</li>
+                                                    </ul>
+                                                </div>
+                                                <div class="bg-red-50 p-3 rounded border border-red-100">
+                                                    <strong class="text-red-800 block mb-1"><i class="fas fa-hand-paper mr-1"></i> Ablehnen / Alternative:</strong>
+                                                    <ul class="list-disc pl-4 text-gray-700 space-y-1">
+                                                        <li>„Das finde ich nicht so gut, weil es regnen könnte.“</li>
+                                                        <li>„Besser wäre vielleicht, wenn wir drinnen feiern.“</li>
+                                                        <li>„Ich habe einen anderen Vorschlag: ...“</li>
+                                                    </ul>
+                                                </div>
+                                            </div>
+                                            <div class="bg-gray-100 p-4 rounded-lg mt-3 border border-gray-200 text-xs text-gray-600">
+                                                <strong class="block mb-2 text-gray-800">Selbst-Check (Bewertungskriterien):</strong>
+                                                <ul class="space-y-1">
+                                                    <li><i class="fas fa-check text-green-500 mr-1"></i> Habe ich das Gespräch begonnen?</li>
+                                                    <li><i class="fas fa-check text-green-500 mr-1"></i> Habe ich <u>aktiv</u> Vorschläge gemacht?</li>
+                                                    <li><i class="fas fa-check text-green-500 mr-1"></i> Habe ich auf die Ideen meines Partners reagiert?</li>
+                                                </ul>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>`;
+                }
+            },
+
+            // --- COMPONENTS ---
+            components: {
+                questionCard(task) {
+                    const isRF = task.type === 'rf';
+                    let buttons = '';
+
+                    if(isRF) {
+                        buttons = `
+                            <div class="flex gap-2 w-full mt-2">
+                                <button onclick="app.checkAnswer(this, 'richtig', '${task.correct}', '${task.why.replace(/'/g, "\\'")}')" class="flex-1 py-2 border border-gray-300 rounded hover:bg-gray-50 font-medium transition">Richtig</button>
+                                <button onclick="app.checkAnswer(this, 'falsch', '${task.correct}', '${task.why.replace(/'/g, "\\'")}')" class="flex-1 py-2 border border-gray-300 rounded hover:bg-gray-50 font-medium transition">Falsch</button>
+                            </div>`;
+                    } else if(task.opts.length > 6) {
+                        buttons = `<div class="flex flex-wrap gap-2 mt-2">`;
+                        task.opts.forEach(opt => {
+                            buttons += `<button onclick="app.checkAnswer(this, '${opt}', '${task.correct}', '${task.why.replace(/'/g, "\\'")}')" class="w-10 h-10 border border-gray-300 rounded hover:bg-gray-50 font-medium transition">${opt}</button>`;
+                        });
+                        buttons += `</div>`;
+                    } else {
+                        buttons = `<div class="flex flex-col gap-2 mt-2 w-full">`;
+                        task.opts.forEach((opt, idx) => {
+                            buttons += `<button onclick="app.checkAnswer(this, ${idx}, ${task.correct}, '${task.why.replace(/'/g, "\\'")}')" class="text-left px-4 py-3 border border-gray-300 rounded hover:bg-gray-50 font-medium w-full flex items-center transition"><span class="w-6 h-6 rounded-full border border-gray-400 mr-3 flex items-center justify-center text-xs text-gray-500">${String.fromCharCode(65+idx)}</span> ${opt}</button>`;
+                        });
+                        buttons += `</div>`;
+                    }
+
+                    return `
+                        <div class="question-card fade-in">
+                            <div class="question-header">
+                                <div class="question-number">${task.id}</div>
+                                <div>
+                                    <div class="text-xs text-gray-500 uppercase font-bold tracking-wider">${task.title}</div>
+                                    <div class="font-bold text-gray-800 text-lg">${task.q}</div>
+                                </div>
+                            </div>
+                            <div class="p-6">
+                                ${buttons}
+                                <div class="feedback-box"></div>
+                            </div>
+                        </div>
+                    `;
+                }
+            },
+
+            // --- LOGIC ---
+            checkAnswer(btn, selected, correct, explanation) {
+                const container = btn.closest('.p-6');
+                const feedbackBox = container.querySelector('.feedback-box');
+                
+                container.querySelectorAll('button').forEach(b => {
+                    b.classList.remove('bg-green-100', 'border-green-500', 'text-green-800', 'bg-red-100', 'border-red-500', 'text-red-800');
+                    b.disabled = true; 
+                });
+
+                feedbackBox.style.display = 'block';
+                
+                if(selected == correct) {
+                    btn.classList.add('bg-green-100', 'border-green-500', 'text-green-800');
+                    feedbackBox.className = 'feedback-box feedback-correct';
+                    feedbackBox.innerHTML = `<div class="font-bold mb-1"><i class="fas fa-check-circle mr-2"></i>Richtig!</div>${explanation}`;
+                } else {
+                    btn.classList.add('bg-red-100', 'border-red-500', 'text-red-800');
+                    feedbackBox.className = 'feedback-box feedback-wrong';
+                    feedbackBox.innerHTML = `<div class="font-bold mb-1"><i class="fas fa-times-circle mr-2"></i>Leider falsch.</div>${explanation}`;
+                }
+            },
+
+            checkWriting(task) {
+                const inputEl = document.getElementById(`writing-input-${task}`);
+                const input = inputEl.value;
+                const lowerInput = input.toLowerCase();
+                const feedbackDiv = document.getElementById(`feedback-${task}`);
+                const wordCount = input.trim().split(/\s+/).length;
+                
+                feedbackDiv.classList.remove('hidden');
+                
+                // 1. Inhaltliche Prüfung (Leitpunkte) - Max 5 Punkte
+                let contentPoints = 0;
+                let checks = [];
+                let sample = "";
+
+                if (task === 'A') { // Nachbar Gnaus
+                    checks = [
+                        { id: "Grund", w: ["schreibe", "gehört", "hilfe", "unterstützung", "helfen"], l: "Grund für Schreiben" },
+                        { id: "Zeit", w: ["wann", "morgen", "abend", "wochenende", "samstag", "sonntag", "uhr", "zeit"], l: "Wann helfen?" },
+                        { id: "Art", w: ["einkaufen", "garten", "putzen", "kochen", "tragen", "waschen", "helfen"], l: "Wie/Wobei helfen?" },
+                        { id: "Gegenleistung", w: ["geld", "euro", "kostenlos", "umsonst", "kaffee", "trinken", "einladung", "nichts"], l: "Gegenleistung" }
+                    ];
+                    sample = `Lieber Herr Gnaus,\n\nich habe von Frau Müller gehört, dass Sie im Moment Unterstützung im Alltag benötigen. Deshalb schreibe ich Ihnen.\n\nDa ich am Wochenende meistens frei habe, könnte ich Ihnen samstags vormittags helfen.\n\nGerne übernehme ich für Sie den schweren Wocheneinkauf oder helfe Ihnen bei der Gartenarbeit, wenn das Wetter gut ist.\n\nGeld möchte ich dafür nicht haben. Aber vielleicht laden Sie mich ab und zu auf einen Kaffee ein? Das würde mich freuen.\n\nViele Grüße\nIhr Nachbar Alex`;
+                } else { // Frau Verner
+                    checks = [
+                        { id: "Grund", w: ["anzeige", "gelesen", "interessiere", "lernen", "verbessern"], l: "Grund für Schreiben" },
+                        { id: "Ziel", w: ["beruf", "arbeit", "schreiben", "sprechen", "grammatik", "besser"], l: "Was verbessern?" },
+                        { id: "Zeit", w: ["wann", "abend", "tag", "wochenende", "zeit", "ab", "uhr"], l: "Wann Zeit?" },
+                        { id: "Preis", w: ["preis", "kosten", "euro", "teuer", "stunde", "bezahlen"], l: "Wie viel?" }
+                    ];
+                    sample = `Sehr geehrte Frau Verner,\n\nich habe Ihre Anzeige in der Zeitung gelesen und interessiere mich sehr für Ihren Deutschunterricht.\n\nIch möchte mein Deutsch für meine Arbeit verbessern. Besonders wichtig sind für mich das Schreiben von E-Mails und die Grammatik.\n\nZeitlich bin ich flexibel, aber am besten passen mir die Abende ab 18 Uhr oder das Wochenende.\n\nKönnten Sie mir bitte mitteilen, wie viel eine Unterrichtsstunde bei Ihnen kostet?\n\nIch freue mich auf Ihre Antwort.\n\nMit freundlichen Grüßen\nMaria Silva`;
+                }
+
+                // Inhaltspunkte berechnen (Simulation: 4 Treffer = 5 Pkt, 3 = 3 Pkt, 2 = 1 Pkt)
+                let matches = 0;
+                let checkListHtml = "<ul class='space-y-1 mb-3 text-sm'>";
+                checks.forEach(c => {
+                    const found = c.w.some(word => lowerInput.includes(word));
+                    if(found) matches++;
+                    checkListHtml += `<li class="flex items-center ${found ? 'text-green-700' : 'text-red-600'}">
+                        <i class="fas ${found ? 'fa-check-circle' : 'fa-times-circle'} w-5"></i> ${c.l} ${found ? '' : '(fehlt oder undeutlich)'}
+                    </li>`;
+                });
+                checkListHtml += "</ul>";
+
+                if (matches === 4) contentPoints = 5;
+                else if (matches === 3) contentPoints = 4; // Kulant
+                else if (matches === 2) contentPoints = 2;
+                else contentPoints = 0;
+
+                // 2. Sprachliche Prüfung (Simulation) - Max 15 Punkte
+                // Basiert auf Länge, Konnektoren, Höflichkeit
+                let languagePoints = 0;
+                
+                // Länge
+                if (wordCount > 80) languagePoints += 6;
+                else if (wordCount > 50) languagePoints += 4;
+                else if (wordCount > 30) languagePoints += 2;
+                
+                // Konnektoren
+                const connectors = ["weil", "dass", "wenn", "deshalb", "obwohl", "aber", "und", "oder", "denn"];
+                const politeness = ["könnten", "würde", "bitte", "gerne", "möchte", "herr", "frau", "geehrte", "grüße"];
+                
+                let foundConnectors = connectors.filter(c => lowerInput.includes(c));
+                let foundPoliteness = politeness.filter(p => lowerInput.includes(p));
+                
+                if (foundConnectors.length >= 2) languagePoints += 5;
+                else if (foundConnectors.length === 1) languagePoints += 2;
+
+                if (foundPoliteness.length >= 2) languagePoints += 4;
+                else if (foundPoliteness.length === 1) languagePoints += 2;
+
+                // Cap at 15
+                if(languagePoints > 15) languagePoints = 15;
+
+                // Gesamtpunkte
+                const totalPoints = contentPoints + languagePoints;
+                
+                // B1/A2 Einstufung
+                let level = "";
+                let levelClass = "";
+                if (totalPoints >= 15) {
+                    level = "B1 erreicht";
+                    levelClass = "bg-green-100 text-green-800 border-green-300";
+                } else if (totalPoints >= 8) {
+                    level = "A2 erreicht";
+                    levelClass = "bg-yellow-100 text-yellow-800 border-yellow-300";
+                } else {
+                    level = "unter A2";
+                    levelClass = "bg-red-100 text-red-800 border-red-300";
+                }
+
+                let languageFeedback = "";
+                if(wordCount < 30) {
+                    languageFeedback = "<span class='text-red-600'>Text zu kurz.</span>";
+                } else {
+                    languageFeedback = `<span class='text-gray-600'>Sprachliche Mittel: ${foundConnectors.length} Konnektoren, ${foundPoliteness.length} Höflichkeitsformen gefunden.</span>`;
+                }
+
+                // Ergebnis Rendern
+                feedbackDiv.innerHTML = `
+                    <div class="bg-gray-50 border rounded p-4 text-sm">
+                        <div class="flex justify-between items-center border-b pb-2 mb-3">
+                            <div>
+                                <h4 class="font-bold text-hayfordBlue text-lg">Gesamt: ${totalPoints} / 20 Punkte</h4>
+                                <div class="text-xs text-gray-500">Inhalt: ${contentPoints}/5 | Sprache: ${languagePoints}/15 (Simuliert)</div>
+                            </div>
+                            <span class="${levelClass} px-3 py-1 rounded font-bold border shadow-sm">${level}</span>
+                        </div>
+                        
+                        <div class="mb-4">
+                            <strong class="block text-gray-600 mb-1">Inhaltliche Leitpunkte:</strong>
+                            ${checkListHtml}
+                        </div>
+
+                        <div class="mb-4">
+                            <strong class="block text-gray-600 mb-1">Sprachliche Analyse:</strong>
+                            <p>${languageFeedback}</p>
+                            <p class="text-xs text-gray-500 mt-1">Wörter: ${wordCount} (Empfohlen: ca. 80-100)</p>
+                        </div>
+
+                        <div class="bg-blue-50 p-3 rounded border border-blue-100 mt-4">
+                            <strong class="text-hayfordBlue block mb-2"><i class="fas fa-star mr-1"></i> Musterlösung (Niveau B1):</strong>
+                            <p class="italic text-gray-700 whitespace-pre-line leading-relaxed">${sample}</p>
+                        </div>
+                    </div>
+                `;
+            },
+
+            toggleSolution(id) {
+                const el = document.getElementById(id);
+                el.classList.toggle('hidden');
+            },
+
+            playRealAudio(src) {
+                const audioPlayer = document.getElementById('global-audio-player');
+                
+                // If same source and paused, play. If playing, pause.
+                if (audioPlayer.getAttribute('src') === src) {
+                    if (audioPlayer.paused) {
+                        audioPlayer.play();
+                    } else {
+                        audioPlayer.pause();
+                    }
+                } else {
+                    // New source
+                    audioPlayer.src = src;
+                    audioPlayer.play();
+                }
+
+                // Update UI Buttons
+                document.querySelectorAll('button[id^="btn-play-"]').forEach(btn => {
+                    const icon = btn.querySelector('i');
+                    if (btn.id === `btn-play-${src.replace(/[^a-zA-Z0-9]/g, '')}`) { // Simple matching logic needs improvement or use closure
+                       // Resetting all icons first is easier
+                    }
+                });
+            }
+        };
+
+        document.addEventListener('DOMContentLoaded', () => app.init());
+        
+        // Word counter
+        document.addEventListener('input', (e) => {
+            if(e.target.id && e.target.id.startsWith('writing-input')) {
+                const count = e.target.value.trim().split(/\s+/).filter(w => w.length > 0).length;
+                const taskId = e.target.id.split('-')[2];
+                const counterEl = document.getElementById(`word-count-${taskId}`);
+                if(counterEl) counterEl.innerText = count + ' Wörter';
+            }
+        });
+    </script>
+</body>
+</html>

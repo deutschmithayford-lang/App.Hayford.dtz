@@ -58,9 +58,9 @@ a.lk:hover{background:rgba(238,125,26,.22);outline:1px solid rgba(238,125,26,.6)
 <script src="pageflip.js"></script>
 <script>
 {
-const N=100;
+const N=118;
 const pages=Array.from({length:N},(_,i)=>`p/${String(i).padStart(3,'0')}.webp`);
-const marks=[["Cover",0],["Inhalt",5],["Deutsch",9],["English",39],["Français",67],["Quellen",95]];
+const marks=[["Cover",0],["Inhalt",5],["Deutsch",9],["English",45],["Français",79],["Quellen",113]];
 const jump=document.getElementById('jump'),count=document.getElementById('count');
 const prev=document.getElementById('prev'),next=document.getElementById('next');
 const label=i=>i===0?'Cover':i===N-1?'Rückseite':`Seite ${i} / ${N-2}`;
